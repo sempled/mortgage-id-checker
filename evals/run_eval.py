@@ -87,7 +87,11 @@ def run_case(case: Case, make_reader: MakeReader) -> dict[str, Any]:
     except ReadingError as error:
         result |= {"error": str(error), "fields": {}, "mistakes": {}, "decisions": {}}
     else:
-        fields = grade(case.truth, actual, case.hidden)
+        fields = {
+            field: result
+            for field, result in grade(case.truth, actual, case.hidden).items()
+            if case.graded is None or field in case.graded
+        }
         seen = actual.model_dump(mode="json")
         result |= {
             "fields": fields,
