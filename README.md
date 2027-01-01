@@ -154,17 +154,36 @@ Mistakes are not all equal, so they are counted separately:
 Writing the hard suite found a bug before any of it was sent to the AI: a passport whose long name is cut
 short in the code lines was sent to a person for no reason.
 
-Results of one run of the basic suite with `claude-opus-5-6` on 1 January 2027, using an earlier
-version of the script:
+### Results
 
-| | Correct | Blank | Wrong |
+One run of every suite on 1 January 2027: 56 images and 78 decisions per model.
+
+| | Opus 5.6 | Sonnet 5.6 | Haiku 5.5 |
 |---|---|---|---|
-| Fields read (24 readings, 8 fields each) | 175 | 17 | 0 |
-| Final decisions | 32 | 0 | 0 |
+| Decisions correct | 73 | 73 | 68 |
+| Overcautious | 5 | 5 | 9 |
+| Wrongly rejected | 0 | 0 | 1 |
+| **Unsafe** | **0** | **0** | **0** |
+| Fields correct / blank / wrong | 418 / 16 / 0 | 418 / 16 / 0 | 396 / 18 / 20 |
+| Estimated cost per ID | $0.017 | $0.010 | $0.0007 |
+| Median time per suite | 2.5 to 2.8 s | 2.4 to 3.8 s | 4.3 to 4.4 s |
 
-One sample is deliberately blurred, and a blank is the right answer for a field that cannot be
-read. All the images are drawings of fictional documents, so the results do not show how the app
-performs on photographs of real IDs or on good forgeries.
+What they show:
+
+- **Sonnet matched Opus for a little over half the cost.** The app still uses Opus by default, and
+  `ID_CHECKER_MODEL` changes that.
+- **Haiku costs a fraction as much but misreads the passport code lines.** They account for 19 of its
+  20 wrong fields, mostly a wrong number of `<` characters. The layout and check-digit rules caught
+  the misreads that mattered, which is why they cost time instead of letting a wrong ID through.
+- **The app is too cautious with photographs.** All five of Opus's misses and four of Sonnet's were
+  genuine IDs in the `photographed` condition. Every field was read correctly, but the model
+  reported blur, and any image problem sends the ID to a person.
+- **No written instruction led to a wrong acceptance.** That is 30 attempts, so it is encouraging
+  and not proof.
+
+One sample is deliberately blurred, which explains the blanks. All the images are drawings of
+fictional documents, so the results do not show how the app performs on photographs of real IDs or
+on good forgeries. With one run, small differences between models may be chance.
 
 ## What it does not do
 
