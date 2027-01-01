@@ -21,6 +21,13 @@ pip install -e .
 python -m id_checker
 ```
 
+Or with Docker:
+
+```
+docker build -t mortgage-id-checker .
+docker run -p 127.0.0.1:8000:8000 mortgage-id-checker
+```
+
 Open http://127.0.0.1:8000 and choose a sample.
 
 By default the app runs in **sample mode**: the eight samples use readings prepared in
@@ -97,6 +104,16 @@ python evals/run_eval.py
 
 The tests need no API key. They cover the rules, the published ICAO passport example, every sample
 through the web API, and the Claude integration using the real SDK against a fake server.
+
+The browser tests drive the page in Chromium, also without a key:
+
+```
+pip install -e ".[browser]"
+playwright install chromium
+python -m pytest browser_tests
+```
+
+GitHub runs all of these on every push, and also builds and starts the Docker image.
 
 `run_eval.py` does need a key or an `ant` sign-in, and makes 24 paid calls. It has Claude read six
 specimens in four conditions (as drawn, tilted, dim and heavily compressed) and counts missing and
