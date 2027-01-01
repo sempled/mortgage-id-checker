@@ -1,10 +1,14 @@
 """Run with: python -m id_checker"""
 
+import logging
 import os
 
 import uvicorn
 
 from id_checker.web import create_app
+
+logging.basicConfig(format="%(message)s")
+logging.getLogger("id_checker").setLevel(logging.INFO)
 
 uvicorn.run(
     create_app(),

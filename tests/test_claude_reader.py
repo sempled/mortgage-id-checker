@@ -1,13 +1,15 @@
 """Runs the real Anthropic SDK against a fake HTTP server, so no key or network is needed."""
 
 import json
+import logging
 
 import anthropic
 import httpx2
 import pytest
 
 from id_checker.images import PreparedImage
-from id_checker.readers import ClaudeReader, ReadingError
+from id_checker.readers import PROMPT_VERSION, ClaudeReader, ReadingError
+from id_checker.telemetry import CallRecord
 
 IMAGE = PreparedImage(jpeg=b"jpeg bytes", source_sha256="")
 
@@ -24,6 +26,7 @@ def reader(handler):
 def message(text, stop_reason="end_turn"):
     return httpx2.Response(
         200,
+        headers={"request-id": "req_1"},
         json={
             "id": "msg_1",
             "type": "message",
@@ -32,7 +35,7 @@ def message(text, stop_reason="end_turn"):
             "content": [{"type": "text", "text": text}] if text else [],
             "stop_reason": stop_reason,
             "stop_sequence": None,
-            "usage": {"input_tokens": 1, "output_tokens": 1},
+            "usage": {"input_tokens": 3000, "output_tokens": 500},
         },
     )
 
@@ -67,3 +70,36 @@ def test_request_and_response(passport):
 def test_failures_never_produce_a_reading(response):
     with pytest.raises(ReadingError):
         reader(lambda request: response).read(IMAGE)
+
+
+def test_each_call_is_logged_without_personal_details(passport, caplog):
+    caplog.set_level(logging.INFO, logger="id_checker")
+    reader(lambda request: message(passport.model_dump_json())).read(IMAGE)
+
+    [line] = caplog.messages
+    logged = json.loads(line)
+    assert logged.pop("seconds") >= 0
+    # An exact match, so that adding a field to the log means thinking about this test.
+    assert logged == {
+        "event": "ai_call",
+        "model": "claude-opus-5-6",
+        "prompt_version": PROMPT_VERSION,
+        "outcome": "end_turn",
+        "input_tokens": 3000,
+        "output_tokens": 500,
+        "request_id": "req_1",
+        "estimated_cost_usd": 0.022,
+    }
+
+
+def test_a_malformed_reply_is_logged_without_its_contents(caplog):
+    caplog.set_level(logging.INFO, logger="id_checker")
+    with pytest.raises(ReadingError):
+        reader(lambda request: message('{"last_name": "HARTLEY"', "max_tokens")).read(IMAGE)
+    assert json.loads(caplog.messages[0])["outcome"] == "ValidationError"
+    assert "HARTLEY" not in caplog.text
+
+
+def test_cost_is_unknown_for_a_model_without_a_listed_price():
+    record = CallRecord("some-new-model", "v", "end_turn", 1.0, 3000, 500)
+    assert record.estimated_cost_usd is None
