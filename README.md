@@ -105,16 +105,6 @@ python evals/run_eval.py
 The tests need no API key. They cover the rules, the published ICAO passport example, every sample
 through the web API, and the Claude integration using the real SDK against a fake server.
 
-The browser tests drive the page in Chromium, also without a key:
-
-```
-pip install -e ".[browser]"
-playwright install chromium
-python -m pytest browser_tests
-```
-
-GitHub runs all of these on every push, and also builds and starts the Docker image.
-
 `run_eval.py` does need a key or an `ant` sign-in, and makes 24 paid calls. It has Claude read six
 specimens in four conditions (as drawn, tilted, dim and heavily compressed) and counts missing and
 wrong values separately, because a wrong value is the more dangerous mistake.
@@ -140,6 +130,19 @@ performs on photographs of real IDs or on good forgeries.
 - It cannot verify the last three characters of a driver number, because DVLA does not publish how
   they are made. Northern Ireland licence numbers encode nothing to compare.
 - It has no login or rate limit. Add both before putting a copy with an API key on the internet.
+
+## Browser tests and GitHub checks
+
+The browser tests drive the page in Chromium in sample mode, without a key:
+
+```
+pip install -e ".[browser]"
+playwright install chromium
+python -m pytest browser_tests
+```
+
+On every push, GitHub runs the unit, integration and browser tests, then builds the Docker image,
+starts it and checks that it answers.
 
 ## Privacy
 
