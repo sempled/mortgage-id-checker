@@ -35,6 +35,7 @@ class Person:
     address: tuple[str, str, str] | None = None
     state: str = "GBR"
     country: str = "UNITED KINGDOM"
+    licence_issuer: str = "DVLA"
     printed_born: date | None = None
     """Set when the printed date has been altered and no longer matches the code lines."""
 
@@ -122,7 +123,7 @@ def licence(p: Person) -> Image.Image:
         ("3.", f"{p.born:%d.%m.%Y}"),
         ("4a.", f"{date(p.expires.year - 10, p.expires.month, p.expires.day):%d.%m.%Y}"),
         ("4b.", f"{p.expires:%d.%m.%Y}"),
-        ("4c.", "DVLA"),
+        ("4c.", p.licence_issuer),
         ("5.", p.number),
         ("8.", p.address[0].upper() + ","),
         ("", f"{p.address[1].upper()}, {p.address[2]}"),

@@ -230,9 +230,9 @@ def _passport_mrz(reading: DocumentReading, today: date) -> Check:
         differs.append("date of birth")
     if reading.expiry_date and zone.expiry_date != reading.expiry_date:
         differs.append("expiry date")
-    if reading.last_name and not _same_mrz_name(zone.last_name, reading.last_name):
+    if reading.last_name and not _same_mrz_name(zone, zone.last_name, reading.last_name):
         differs.append("last name")
-    if reading.first_names and not _same_mrz_name(zone.first_names, reading.first_names):
+    if reading.first_names and not _same_mrz_name(zone, zone.first_names, reading.first_names):
         differs.append("first names")
     if differs:
         return Check(
@@ -305,14 +305,14 @@ def _nearly(a: str, b: str) -> bool:
     return min(len(a), len(b)) >= 4 and edit_distance(a, b) == 1
 
 
-def _same_mrz_name(in_mrz: str, printed: str) -> bool:
+def _same_mrz_name(zone: mrz.Mrz, in_mrz: str, printed: str) -> bool:
     """The MRZ may cut long names short, and spells some accented letters with two letters."""
     short, full = letters_only(in_mrz), letters_only(printed)
     expanded = printed.upper().translate(
         str.maketrans({"Ä": "AE", "Ö": "OE", "Ü": "UE", "Ø": "OE", "Å": "AA"})
     )
     options = (full, letters_only(expanded))
-    return any(short == o or (len(short) >= 10 and o.startswith(short)) for o in options)
+    return any(short == o or (zone.names_cut_short and o.startswith(short)) for o in options)
 
 
 def _contains_run(words: list[str], run: list[str]) -> bool:

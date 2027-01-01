@@ -24,6 +24,8 @@ class Mrz:
     document_number: str
     date_of_birth: date
     expiry_date: date
+    names_cut_short: bool
+    """True when the names fill the whole line, so the end may be missing."""
     failed_check_digits: tuple[str, ...]
 
 
@@ -65,6 +67,7 @@ def parse(lines: list[str], today: date) -> Mrz:
         document_number=bottom[0:9].rstrip("<"),
         date_of_birth=_date(bottom[13:19], latest=today),
         expiry_date=_date(bottom[21:27], latest=None),
+        names_cut_short=top[-1] != "<",
         failed_check_digits=tuple(
             name for name, (text, digit) in protected.items() if check_digit(text) != digit
         ),
