@@ -21,6 +21,13 @@ pip install -e .
 python -m id_checker
 ```
 
+Or with Docker:
+
+```
+docker build -t mortgage-id-checker .
+docker run -p 127.0.0.1:8000:8000 mortgage-id-checker
+```
+
 Open http://127.0.0.1:8000 and choose a sample.
 
 By default the app runs in **sample mode**: the eight samples use readings prepared in
@@ -135,6 +142,19 @@ performs on photographs of real IDs or on good forgeries.
 - It cannot verify the last three characters of a driver number, because DVLA does not publish how
   they are made. Northern Ireland licence numbers encode nothing to compare.
 - It has no login or rate limit. Add both before putting a copy with an API key on the internet.
+
+## Browser tests and GitHub checks
+
+The browser tests drive the page in Chromium in sample mode, without a key:
+
+```
+pip install -e ".[browser]"
+playwright install chromium
+python -m pytest browser_tests
+```
+
+On every push, GitHub runs the unit, integration and browser tests, then builds the Docker image,
+starts it and checks that it answers.
 
 ## Privacy
 
