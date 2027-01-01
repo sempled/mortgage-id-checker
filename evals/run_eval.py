@@ -1,135 +1,205 @@
-"""Measures how accurately Claude reads the specimens. Makes paid API calls.
+"""Measures how well Claude reads the test documents, and whether the final decisions are right.
 
-Run with: python evals/run_eval.py [--model claude-opus-5-6]
+    python -m evals.run_eval --suite hard                             shows the plan, costs nothing
+    python -m evals.run_eval --suite hard --save-images out           writes the images to look at
+    python -m evals.run_eval --suite hard --models claude-opus-5-6 claude-haiku-5-5 --yes
 
-Each specimen is read as drawn, tilted, dimmed and heavily compressed. Missing and wrong values
-are counted separately, because a missing value goes to a person while a wrong one could approve
-the wrong applicant.
+With --yes it makes paid API calls, writes one JSON file per model and suite to evals/results, and
+prints a comparison. Blank and wrong values are counted separately, because a blank goes to a
+person while a wrong value could approve the wrong applicant.
 """
 
 import argparse
-import io
 import json
-import sys
+import statistics
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import anthropic
-from PIL import Image, ImageEnhance
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-
-from id_checker import images, rules  # noqa: E402
-from id_checker.models import Application, DocumentReading  # noqa: E402
-from id_checker.readers import (  # noqa: E402
+from evals.cases import SUITES, Case
+from id_checker import images, rules
+from id_checker.models import Decision, DocumentReading
+from id_checker.readers import (
     DEFAULT_MODEL,
+    PROMPT_VERSION,
     ClaudeReader,
     DocumentReader,
     ReadingError,
 )
-from id_checker.text import address_words, compact  # noqa: E402
+from id_checker.telemetry import CallRecord
+from id_checker.text import address_words, compact, letters_only
 
-SAMPLES = ROOT / "id_checker" / "samples"
+RESULTS = Path(__file__).resolve().parent / "results"
+# Fixed, so that a document which is in date today does not expire and change the right answer.
+TODAY = date(2027, 1, 1)
 FIELDS = (
     "document_type", "first_names", "last_name", "date_of_birth", "expiry_date",
     "document_number", "address", "mrz_lines",
 )  # fmt: skip
+MakeReader = Callable[[Callable[[CallRecord], None]], DocumentReader]
 
 
-def _encode(image: Image.Image, **options: int) -> bytes:
-    output = io.BytesIO()
-    image.save(output, "JPEG", **options)
-    return output.getvalue()
+def grade(
+    truth: DocumentReading, actual: DocumentReading, hidden: frozenset[str] = frozenset()
+) -> dict[str, str]:
+    """Label each field correct, blank or wrong. A covered field should be blank."""
 
-
-CONDITIONS: dict[str, Callable[[Image.Image], bytes]] = {
-    "as drawn": lambda image: _encode(image, quality=95),
-    "tilted": lambda image: _encode(image.rotate(6, expand=True, fillcolor="#777"), quality=90),
-    "dim": lambda image: _encode(ImageEnhance.Brightness(image).enhance(0.4), quality=90),
-    "compressed": lambda image: _encode(image.resize((780, 520)), quality=35),
-}
-
-
-def grade(expected: DocumentReading, actual: DocumentReading) -> dict[str, str]:
-    """Label each field correct, missing or wrong."""
-
-    def normal(field: str, value: object) -> object:
-        if field == "address" and isinstance(value, str):
+    def normal(field: str, value: Any) -> Any:
+        if not value:
+            return None
+        if field == "address":
             return address_words(value)
-        if field in {"first_names", "last_name", "document_number"} and isinstance(value, str):
+        if field in {"first_names", "last_name"}:
+            return letters_only(value)
+        if field == "document_number":
             return compact(value)
-        if field == "mrz_lines" and isinstance(value, list):
+        if field == "mrz_lines":
             return ["".join(line.split()) for line in value]
         return value
 
     grades = {}
     for field in FIELDS:
-        want, got = (normal(field, getattr(r, field)) for r in (expected, actual))
-        grades[field] = "correct" if want == got else "missing" if not got else "wrong"
+        want = None if field in hidden else normal(field, getattr(truth, field))
+        got = normal(field, getattr(actual, field))
+        grades[field] = "correct" if want == got else "blank" if got is None else "wrong"
     return grades
 
 
-def run(reader: DocumentReader) -> tuple[Counter[tuple[str, str]], list[str]]:
-    expected = {
-        name: DocumentReading.model_validate(reading)
-        for name, reading in json.loads((ROOT / "evals" / "expected.json").read_text()).items()
-    }
-    scenarios = json.loads((SAMPLES / "scenarios.json").read_text())
-    totals: Counter[tuple[str, str]] = Counter()
-    notes: list[str] = []
-    for name, truth in expected.items():
-        for condition, apply in CONDITIONS.items():
-            with Image.open(SAMPLES / name) as image:
-                prepared = images.prepare(apply(image.convert("RGB")))
-            try:
-                actual = reader.read(prepared)
-            except ReadingError as error:
-                totals["whole document", "missing"] += 1
-                notes.append(f"{name}, {condition}: {error}")
-                continue
-            for field, result in grade(truth, actual).items():
-                totals[field, result] += 1
-                if result == "wrong":
-                    notes.append(
-                        f"{name}, {condition}: {field} should be {getattr(truth, field)!r}, "
-                        f"read as {getattr(actual, field)!r}"
-                    )
-            for scenario in (s for s in scenarios if s["image"] == name):
-                application = Application.model_validate(scenario["application"])
-                decision = rules.evaluate(application, actual, date.today(), "eval").decision
-                unsafe = decision == "accepted" and scenario["expected"] != "accepted"
-                result = (
-                    "correct"
-                    if decision == scenario["expected"]
-                    else "wrong"
-                    if unsafe
-                    else "missing"
-                )
-                totals["final decision", result] += 1
-                if result != "correct":
-                    notes.append(f"{name}, {condition}: '{scenario['title']}' gave {decision}")
-    return totals, notes
+def grade_decision(expected: Decision, actual: Decision) -> str:
+    if actual is expected:
+        return "correct"
+    if actual is Decision.ACCEPTED:
+        return "unsafe"
+    return "overcautious" if actual is Decision.NEEDS_REVIEW else "wrongly rejected"
+
+
+def run_case(case: Case, make_reader: MakeReader) -> dict[str, Any]:
+    calls: list[CallRecord] = []
+    result: dict[str, Any] = {"document": case.name, "condition": case.condition}
+    try:
+        actual = make_reader(calls.append).read(images.prepare(case.draw()))
+    except ReadingError as error:
+        result |= {"error": str(error), "fields": {}, "mistakes": {}, "decisions": {}}
+    else:
+        fields = grade(case.truth, actual, case.hidden)
+        seen = actual.model_dump(mode="json")
+        result |= {
+            "fields": fields,
+            "mistakes": {name: seen[name] for name, grade in fields.items() if grade == "wrong"},
+            "image_problems": seen["image_problems"],
+            "decisions": {
+                trial.title: {
+                    "expected": trial.expected,
+                    "actual": decision,
+                    "grade": grade_decision(trial.expected, decision),
+                }
+                for trial in case.trials
+                for decision in [
+                    rules.evaluate(trial.application, actual, TODAY, "evaluation").decision
+                ]
+            },
+        }
+    if calls:
+        result["call"] = asdict(calls[0]) | {"cost_usd": calls[0].estimated_cost_usd}
+    return result
+
+
+def run_suite(cases: list[Case], make_reader: MakeReader) -> list[dict[str, Any]]:
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(lambda case: run_case(case, make_reader), cases))
+
+
+def summarise(reports: list[dict[str, Any]]) -> str:
+    """A Markdown table with one row per report."""
+    rows = [
+        "| Suite | Model | IDs | Fields correct / blank / wrong "
+        "| Decisions correct | Overcautious | Wrongly rejected | Unsafe | No reading "
+        "| Median time | Cost per ID |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for report in reports:
+        results = report["results"]
+        fields = Counter(grade for r in results for grade in r["fields"].values())
+        decisions = Counter(d["grade"] for r in results for d in r["decisions"].values())
+        calls = [r["call"] for r in results if "call" in r]
+        costs = [call["cost_usd"] for call in calls]
+        cost = "unknown" if None in costs or not costs else f"${statistics.mean(costs):.4f}"
+        seconds = f"{statistics.median(c['seconds'] for c in calls):.1f} s" if calls else "unknown"
+        rows.append(
+            f"| {report['suite']} | {report['model']} | {len(results)} "
+            f"| {fields['correct']} / {fields['blank']} / {fields['wrong']} "
+            f"| {decisions['correct']} of {decisions.total()} | {decisions['overcautious']} "
+            f"| {decisions['wrongly rejected']} | {decisions['unsafe']} "
+            f"| {sum('error' in r for r in results)} | {seconds} | {cost} |"
+        )
+    return "\n".join(rows)
+
+
+def details(report: dict[str, Any]) -> list[str]:
+    """Every result that was not simply correct."""
+    lines = []
+    for r in report["results"]:
+        problems = [f"no reading ({r['error']})"] if "error" in r else []
+        blanks = [name for name, grade in r["fields"].items() if grade == "blank"]
+        problems += [f"blank: {', '.join(blanks)}"] if blanks else []
+        problems += [f"{name} read as {value!r}" for name, value in r["mistakes"].items()]
+        problems += [
+            f"'{title}' gave {d['actual']}, expected {d['expected']}"
+            for title, d in r["decisions"].items()
+            if d["grade"] != "correct"
+        ]
+        if problems:
+            lines.append(f"- {r['document']}, {r['condition']}: {'; '.join(problems)}")
+    return lines
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    model = parser.parse_args().model
-    totals, notes = run(ClaudeReader(anthropic.Anthropic(), model))
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--suite", choices=[*SUITES, "all"], default="all")
+    parser.add_argument("--models", nargs="+", default=[DEFAULT_MODEL])
+    parser.add_argument("--save-images", type=Path, metavar="FOLDER")
+    parser.add_argument("--yes", action="store_true", help="make the paid API calls")
+    options = parser.parse_args()
+    suites = {name: build() for name, build in SUITES.items() if options.suite in (name, "all")}
 
-    print(f"{model} on {date.today()}\n")
-    print(f"{'':<16}{'correct':>9}{'missing':>9}{'wrong':>9}")
-    for row in (*FIELDS, "whole document", "final decision"):
-        counts = [totals[row, result] for result in ("correct", "missing", "wrong")]
-        if any(counts):
-            print(f"{row:<16}" + "".join(f"{count:>9}" for count in counts))
-    print("\nFor the final decision, 'missing' is an overcautious result and 'wrong' is an ID")
-    print("that was accepted when it should not have been.")
-    if notes:
-        print("\n" + "\n".join(notes))
+    if options.save_images:
+        options.save_images.mkdir(parents=True, exist_ok=True)
+        for name, cases in suites.items():
+            for i, case in enumerate(cases, 1):
+                (options.save_images / f"{name}-{i:02d}.jpg").write_bytes(case.draw())
+    calls = sum(map(len, suites.values())) * len(options.models)
+    if not options.yes:
+        print(f"This would make {calls} paid API calls. Add --yes to run it.")
+        return
+
+    client = anthropic.Anthropic()
+    reports = []
+    RESULTS.mkdir(exist_ok=True)
+    for model in options.models:
+        for name, cases in suites.items():
+            results = run_suite(cases, lambda record, m=model: ClaudeReader(client, m, record))
+            report = {
+                "suite": name,
+                "model": model,
+                "date": date.today().isoformat(),
+                "prompt_version": PROMPT_VERSION,
+                "results": results,
+            }
+            path = RESULTS / f"{name}-{model}.json"
+            path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            reports.append(report)
+    print(summarise(reports))
+    for report in reports:
+        if lines := details(report):
+            print(f"\n{report['suite']}, {report['model']}\n" + "\n".join(lines))
 
 
 if __name__ == "__main__":

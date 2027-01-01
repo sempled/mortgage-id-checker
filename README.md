@@ -111,27 +111,50 @@ UK passports do not show an address, so a passport alone cannot confirm one.
 ```
 pip install -e ".[dev]"
 python -m pytest
-python evals/run_eval.py
 ```
 
 The tests need no API key. They cover the rules, the published ICAO passport example, every sample
 through the web API, and the Claude integration using the real SDK against a fake server.
 
-`run_eval.py` does need a key or an `ant` sign-in, and makes 24 paid calls. It has Claude read six
-specimens in four conditions (as drawn, tilted, dim and heavily compressed) and counts missing and
-wrong values separately, because a wrong value is the more dangerous mistake.
+### Evaluating the AI
 
-Results of one run with `claude-opus-5-6` on 1 January 2027:
+Tests show that the code works. The evaluation shows how well the AI reads, and whether the final
+decisions are right:
 
-| | Correct | Left blank | Wrong |
+```
+python -m evals.run_eval                                      # shows the plan, costs nothing
+python -m evals.run_eval --suite hard --save-images out       # writes the images to look at
+python -m evals.run_eval --suite hard --models claude-opus-5-6 claude-haiku-5-5 --yes
+```
+
+With `--yes` it makes paid API calls, using a key or an `ant` sign-in. It writes a result for every
+image to `evals/results`, and prints a table that compares models on accuracy, cost and time.
+
+| Suite | Images | What is in it |
+|---|---|---|
+| `basic` | 24 | The six samples: as drawn, tilted, dim and heavily compressed |
+| `hard` | 22 | Accents, double-barrelled names, similar letters, near-miss applications, a name cut short in the code lines and an altered date, each photographed at an angle, sideways and in low resolution. Some have one field covered |
+
+Mistakes are not all equal, so they are counted separately:
+
+- A **blank** field goes to a person. A **wrong** field could approve the wrong applicant. Filling
+  in a covered field counts as wrong, even if the guess is right.
+- An **overcautious** decision costs someone's time. An **unsafe** one accepts an ID that should
+  not have been accepted.
+
+Writing the hard suite found a bug before any of it was sent to the AI: a passport whose long name is cut
+short in the code lines was sent to a person for no reason.
+
+Results of one run of the basic suite with `claude-opus-5-6` on 1 January 2027, using an earlier
+version of the script:
+
+| | Correct | Blank | Wrong |
 |---|---|---|---|
 | Fields read (24 readings, 8 fields each) | 175 | 17 | 0 |
 | Final decisions | 32 | 0 | 0 |
 
-One specimen is deliberately blurred, and a blank is the right answer for a field that cannot be
-read.
-
-This is a small test on clean drawings of fictional documents. It does not show how the app
+One sample is deliberately blurred, and a blank is the right answer for a field that cannot be
+read. All the images are drawings of fictional documents, so the results do not show how the app
 performs on photographs of real IDs or on good forgeries.
 
 ## What it does not do

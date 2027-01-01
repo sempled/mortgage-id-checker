@@ -144,3 +144,17 @@ def test_image_problems_go_to_review(passport_application, passport):
 
 def test_document_number_is_masked(passport_application, passport):
     assert run(passport_application, passport).document_number_masked == "••••••345"
+
+
+def test_names_cut_short_in_the_code_lines_still_agree(passport_application, passport):
+    line = "P<GBRFEATHERSTONEHAUGH<CHOLMONDELEY<<MAXIMIL"
+    names = {"last_name": "FEATHERSTONEHAUGH-CHOLMONDELEY", "first_names": "MAXIMILIANA"}
+    lines = [line, passport.mrz_lines[1]]
+    report = run(passport_application, passport, mrz_lines=lines, **names)
+    assert status(report, "Passport code lines") is Status.PASS
+
+
+def test_a_shorter_name_in_an_unfilled_code_line_is_a_difference(passport_application, passport):
+    lines = ["P<GBRHARTLEY<<ROWAN".ljust(44, "<"), passport.mrz_lines[1]]
+    report = run(passport_application, passport, mrz_lines=lines)
+    assert status(report, "Passport code lines") is Status.REVIEW
