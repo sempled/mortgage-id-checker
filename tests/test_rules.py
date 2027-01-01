@@ -40,7 +40,13 @@ def test_foreign_passport_is_rejected_even_if_the_model_calls_it_british(
 
 @pytest.mark.parametrize(
     ("expiry", "expected"),
-    [(date(2026, 12, 31), Status.FAIL), (TODAY, Status.PASS), (None, Status.REVIEW)],
+    [
+        (date(2026, 12, 31), Status.FAIL),
+        (TODAY, Status.REVIEW),
+        (None, Status.REVIEW),
+        (date(2027, 3, 31), Status.REVIEW),
+        (date(2027, 4, 1), Status.PASS),
+    ],
 )
 def test_expiry(licence_application, licence, expiry, expected):
     report = run(licence_application, licence, expiry_date=expiry)
