@@ -42,7 +42,8 @@ class Person:
 
 def font(size: int, mono: bool = False, bold: bool = False) -> ImageFont.FreeTypeFont:
     name = "DejaVuSansMono" if mono else "DejaVuSans"
-    return ImageFont.truetype(f"{name}{'-Bold' if bold else ''}.ttf", size)
+    path = ROOT / "scripts" / "fonts" / f"{name}{'-Bold' if bold else ''}.ttf"
+    return ImageFont.truetype(path, size)
 
 
 def mrz_lines(p: Person) -> list[str]:
