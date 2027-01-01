@@ -135,7 +135,7 @@ Mistakes are not all equal, so they are counted separately:
 - An **overcautious** decision costs someone's time. An **unsafe** one accepts an ID that should
   not have been accepted.
 
-Writing the hard suite found a bug before any AI call was made: a passport whose long name is cut
+Writing the hard suite found a bug before any of it was sent to the AI: a passport whose long name is cut
 short in the code lines was sent to a person for no reason.
 
 Results of one run of the basic suite with `claude-opus-5-6` on 1 January 2027, using an earlier
