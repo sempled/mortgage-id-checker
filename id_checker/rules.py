@@ -5,7 +5,7 @@ because the evidence is incomplete or contradicts itself.
 """
 
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from id_checker import driver_number, mrz
 from id_checker.models import Application, Check, CheckReport, Decision, DocumentReading, Status
@@ -103,6 +103,8 @@ def _expiry(reading: DocumentReading, today: date) -> Check:
     shown = _show(expiry)
     if expiry < today:
         status, detail = Status.FAIL, f"The document expired on {shown}."
+    elif (expiry - timedelta(days=90)) < today:
+        status, detail = Status.REVIEW, f"The document expires in under 3 months on {shown}."
     else:
         status, detail = Status.PASS, f"The document is valid until {shown}."
     return Check(name=name, status=status, detail=detail, document_value=shown)

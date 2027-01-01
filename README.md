@@ -102,7 +102,7 @@ The figures in this example are made up.
 | Check | Rejected | Needs a person |
 |---|---|---|
 | Document type | Not a UK passport or UK driving licence | Issuing country unreadable |
-| In date | Expired | Date unreadable |
+| In date | Expired | Date unreadable, date within 3 months |
 | First names | Different first name | One letter out, or different middle names |
 | Last name | Different | One letter out |
 | Date of birth | Different, or under 18 | Unreadable |
