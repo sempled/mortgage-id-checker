@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mortgage ID checker</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Mortgage ID checker</h1>
+    <p>Checks that a UK passport or UK driving licence belongs to the person applying.</p>
+    <p id="mode" class="mode" hidden></p>
+  </header>
+
+  <main>
+    <section class="samples" aria-labelledby="samples-title">
+      <h2 id="samples-title">Try a sample</h2>
+      <p>Each one fills in an application and attaches a fictional ID.</p>
+      <div id="scenarios" class="scenarios"></div>
+    </section>
+
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>Application</legend>
+        <div class="pair">
+          <label>First names <input name="first_names" autocomplete="off" required></label>
+          <label>Last name <input name="last_name" autocomplete="off" required></label>
+        </div>
+        <label class="short">Date of birth <input name="date_of_birth" type="date" required></label>
+        <label>Address <input name="address_line" autocomplete="off" required></label>
+        <div class="pair">
+          <label>Town or city <input name="town" autocomplete="off" required></label>
+          <label>Postcode <input name="postcode" autocomplete="off" required></label>
+        </div>
+        <div class="pair">
+          <label>Property value (£) <input name="property_value" inputmode="decimal" required></label>
+          <label>Loan amount (£) <input name="loan_amount" inputmode="decimal" required></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Proof of identity</legend>
+        <p class="hint">UK passport photo page, or the front of a UK driving licence. JPEG, PNG or WebP, up to 10 MB.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/jpeg,image/png,image/webp">
+          <img id="preview" alt="" hidden>
+          <span id="drop-text">Choose an image or drop it here</span>
+        </label>
+        <p class="warning">This is a demonstration. Please do not upload a real ID.</p>
+        <button id="submit">Check ID</button>
+        <p id="error" class="error" role="alert"></p>
+      </fieldset>
+    </form>
+
+    <section id="result" tabindex="-1" aria-live="polite" hidden>
+      <div id="verdict" class="verdict">
+        <h2 id="decision"></h2>
+        <p id="summary"></p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Check</th><th>Result</th><th>Application</th><th>ID</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+      </div>
+      <p id="meta" class="hint"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>AI reads the document. Fixed rules in Python make the decision. This demo does not detect forged documents and does not store uploads.</p>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

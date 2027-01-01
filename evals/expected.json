@@ -1,0 +1,94 @@
+{
+  "passport.png": {
+    "document_type": "uk_passport",
+    "document_description": "UK passport",
+    "issuing_country_code": "GBR",
+    "first_names": "ROWAN ELLIS",
+    "last_name": "HARTLEY",
+    "date_of_birth": "1988-03-14",
+    "expiry_date": "2034-06-09",
+    "document_number": "000012345",
+    "address": null,
+    "mrz_lines": [
+      "P<GBRHARTLEY<<ROWAN<ELLIS<<<<<<<<<<<<<<<<<<<",
+      "0000123453GBR8803148<3406094<<<<<<<<<<<<<<06"
+    ],
+    "image_problems": []
+  },
+  "licence.png": {
+    "document_type": "uk_driving_licence",
+    "document_description": "UK driving licence",
+    "issuing_country_code": null,
+    "first_names": "PRIYA ANJALI",
+    "last_name": "NAIR",
+    "date_of_birth": "1991-11-02",
+    "expiry_date": "2033-08-21",
+    "document_number": "NAIR9911021PA9XX",
+    "address": "7 SYCAMORE ROAD, EXAMPLETON, ZZ99 3VZ",
+    "mrz_lines": [],
+    "image_problems": []
+  },
+  "passport-expired.png": {
+    "document_type": "uk_passport",
+    "document_description": "UK passport",
+    "issuing_country_code": "GBR",
+    "first_names": "OWEN",
+    "last_name": "MARSH",
+    "date_of_birth": "1975-07-30",
+    "expiry_date": "2023-02-01",
+    "document_number": "000067890",
+    "address": null,
+    "mrz_lines": [
+      "P<GBRMARSH<<OWEN<<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+      "0000678908GBR7507302<2302018<<<<<<<<<<<<<<06"
+    ],
+    "image_problems": []
+  },
+  "passport-altered.png": {
+    "document_type": "uk_passport",
+    "document_description": "UK passport",
+    "issuing_country_code": "GBR",
+    "first_names": "JAMIE",
+    "last_name": "CALDER",
+    "date_of_birth": "1979-05-18",
+    "expiry_date": "2032-10-04",
+    "document_number": "000024680",
+    "address": null,
+    "mrz_lines": [
+      "P<GBRCALDER<<JAMIE<<<<<<<<<<<<<<<<<<<<<<<<<<",
+      "0000246806GBR9705180<3210042<<<<<<<<<<<<<<08"
+    ],
+    "image_problems": []
+  },
+  "passport-other-country.png": {
+    "document_type": "other",
+    "document_description": "Utopia passport",
+    "issuing_country_code": "UTO",
+    "first_names": "ELENA",
+    "last_name": "VOSS",
+    "date_of_birth": "1985-01-09",
+    "expiry_date": "2031-04-15",
+    "document_number": "U00013579",
+    "address": null,
+    "mrz_lines": [
+      "P<UTOVOSS<<ELENA<<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+      "U000135791UTO8501097<3104150<<<<<<<<<<<<<<00"
+    ],
+    "image_problems": []
+  },
+  "licence-blurred.png": {
+    "document_type": "uk_driving_licence",
+    "document_description": "UK driving licence",
+    "issuing_country_code": null,
+    "first_names": "CALLUM JAMES",
+    "last_name": "O'NEIL",
+    "date_of_birth": "1983-12-25",
+    "expiry_date": "2035-01-17",
+    "document_number": "ONEIL812253CJ9XX",
+    "address": "FLAT 2, 31 HARBOUR STREET, EXAMPLETON, ZZ99 8QT",
+    "mrz_lines": [],
+    "image_problems": [
+      "blurred"
+    ]
+  }
+}

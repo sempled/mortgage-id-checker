@@ -1,0 +1,39 @@
+[project]
+name = "mortgage-id-checker"
+version = "0.1.0"
+description = "Checks a UK passport or driving licence against a mortgage application, using Claude to read the document and Python rules to decide."
+requires-python = ">=3.11"
+dependencies = [
+  "anthropic>=2.25,<3",
+  "fastapi>=0.170",
+  "pillow>=12",
+  "pydantic>=2.14",
+  "python-multipart>=0.0.37",
+  "uvicorn>=0.58",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.28", "mypy>=2", "pytest>=9", "ruff>=0.17"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["id_checker"]
+
+[tool.setuptools.package-data]
+id_checker = ["static/*", "samples/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+packages = ["id_checker"]

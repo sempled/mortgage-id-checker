@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Passport that matches",
+    "image": "passport.png",
+    "application": {
+      "first_names": "Rowan Ellis",
+      "last_name": "Hartley",
+      "date_of_birth": "1988-03-14",
+      "address_line": "12 Orchard Lane",
+      "town": "Exampleton",
+      "postcode": "ZZ99 1AB",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "accepted"
+  },
+  {
+    "title": "Licence that matches",
+    "image": "licence.png",
+    "application": {
+      "first_names": "Priya Anjali",
+      "last_name": "Nair",
+      "date_of_birth": "1991-11-02",
+      "address_line": "7 Sycamore Road",
+      "town": "Exampleton",
+      "postcode": "ZZ99 3VZ",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "accepted"
+  },
+  {
+    "title": "Someone else's passport",
+    "image": "passport.png",
+    "application": {
+      "first_names": "Martin",
+      "last_name": "Hughes",
+      "date_of_birth": "1988-03-14",
+      "address_line": "12 Orchard Lane",
+      "town": "Exampleton",
+      "postcode": "ZZ99 1AB",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "rejected"
+  },
+  {
+    "title": "Licence with an old address",
+    "image": "licence.png",
+    "application": {
+      "first_names": "Priya Anjali",
+      "last_name": "Nair",
+      "date_of_birth": "1991-11-02",
+      "address_line": "18 Mill Court",
+      "town": "Exampleton",
+      "postcode": "ZZ99 5TR",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "rejected"
+  },
+  {
+    "title": "Expired passport",
+    "image": "passport-expired.png",
+    "application": {
+      "first_names": "Owen",
+      "last_name": "Marsh",
+      "date_of_birth": "1975-07-30",
+      "address_line": "12 Orchard Lane",
+      "town": "Exampleton",
+      "postcode": "ZZ99 1AB",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "rejected"
+  },
+  {
+    "title": "Passport from another country",
+    "image": "passport-other-country.png",
+    "application": {
+      "first_names": "Elena",
+      "last_name": "Voss",
+      "date_of_birth": "1985-01-09",
+      "address_line": "12 Orchard Lane",
+      "town": "Exampleton",
+      "postcode": "ZZ99 1AB",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "rejected"
+  },
+  {
+    "title": "Altered date of birth",
+    "image": "passport-altered.png",
+    "application": {
+      "first_names": "Jamie",
+      "last_name": "Calder",
+      "date_of_birth": "1979-05-18",
+      "address_line": "12 Orchard Lane",
+      "town": "Exampleton",
+      "postcode": "ZZ99 1AB",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "needs_review"
+  },
+  {
+    "title": "Blurred licence",
+    "image": "licence-blurred.png",
+    "application": {
+      "first_names": "Callum James",
+      "last_name": "O'Neil",
+      "date_of_birth": "1983-12-25",
+      "address_line": "Flat 2, 31 Harbour Street",
+      "town": "Exampleton",
+      "postcode": "ZZ99 8QT",
+      "property_value": "240000",
+      "loan_amount": "180000"
+    },
+    "expected": "needs_review"
+  }
+]
