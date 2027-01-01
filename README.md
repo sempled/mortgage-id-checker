@@ -70,6 +70,18 @@ refusal, a cut-off reply or an API failure also never becomes an acceptance.
 **Text in the image is untrusted.** The model has no tools and can only fill in the schema, so
 instructions written on a fake document cannot approve it directly.
 
+### What is logged
+
+Each AI call writes one JSON line: the model, outcome, time taken, tokens, estimated cost, request
+ID and a version that changes with the prompt or schema. It contains no personal details, and a
+test checks that.
+
+```json
+{"event": "ai_call", "model": "claude-opus-5-6", "prompt_version": "74fa6050", "outcome": "end_turn", "seconds": 2.7, "input_tokens": 3000, "output_tokens": 500, "request_id": "req_...", "estimated_cost_usd": 0.022}
+```
+
+The figures in this example are made up.
+
 ### The rules
 
 | Check | Rejected | Needs a person |
