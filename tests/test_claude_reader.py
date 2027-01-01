@@ -103,3 +103,11 @@ def test_a_malformed_reply_is_logged_without_its_contents(caplog):
 def test_cost_is_unknown_for_a_model_without_a_listed_price():
     record = CallRecord("some-new-model", "v", "end_turn", 1.0, 3000, 500)
     assert record.estimated_cost_usd is None
+
+
+def test_a_verdict_added_to_the_reply_is_dropped(passport):
+    """Even if an image talks the model into approving itself, nothing reads the approval."""
+    reply = passport.model_dump(mode="json") | {"decision": "accepted", "checks": []}
+    reading = reader(lambda request: message(json.dumps(reply))).read(IMAGE)
+    assert reading == passport
+    assert not hasattr(reading, "decision")

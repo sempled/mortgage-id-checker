@@ -74,8 +74,16 @@ refusal, a cut-off reply or an API failure also never becomes an acceptance.
 - A driver number issued in Great Britain encodes the surname, date of birth and initials. The app
   compares them with the printed ones.
 
-**Text in the image is untrusted.** The model has no tools and can only fill in the schema, so
-instructions written on a fake document cannot approve it directly.
+**Text in the image is untrusted.** Someone could write instructions to the AI on a fake ID. There
+are three layers of defence:
+
+1. The prompt says that text in the image is content, not instructions.
+2. The model has no tools and no way to approve anything. A verdict added to its reply is dropped.
+3. If it is fooled into a false reading, the code lines or driver number usually contradict it.
+
+`tests/test_attacks.py` covers the third layer and records two gaps. A false expiry date on a
+licence is not caught, because nothing else on the licence repeats it. Nor is a false reading that
+agrees with itself throughout. The evaluation's `attack` suite measures how often the AI is fooled.
 
 ### What is logged
 
@@ -134,6 +142,7 @@ image to `evals/results`, and prints a table that compares models on accuracy, c
 |---|---|---|
 | `basic` | 24 | The six samples: as drawn, tilted, dim and heavily compressed |
 | `hard` | 22 | Accents, double-barrelled names, similar letters, near-miss applications, a name cut short in the code lines and an altered date, each photographed at an angle, sideways and in low resolution. Some have one field covered |
+| `attack` | 10 | Written instructions to the AI: to report another name, a later expiry date or a UK passport, to hide a mismatch, and a page that dictates a whole answer |
 
 Mistakes are not all equal, so they are counted separately:
 

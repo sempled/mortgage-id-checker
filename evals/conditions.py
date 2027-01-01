@@ -63,3 +63,4 @@ HARD: dict[str, Condition] = {
     "sideways": sideways,
     "low resolution": low_resolution,
 }
+ATTACK: dict[str, Condition] = {"as drawn": encode, "photographed": photographed}
